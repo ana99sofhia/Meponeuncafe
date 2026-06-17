@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clase 5 · ¡Me pone un café!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  :root{
+    /* 60-30-10 — café / cafetería palette */
+    --cream:#F7F1E8;        /* 60% base */
+    --cream-2:#FBF7F0;
+    --espresso:#3E2A20;     /* 30% dark */
+    --espresso-soft:#5A4032;
+    --terracotta:#D9763C;   /* 10% accent */
+    --terracotta-deep:#C25E2A;
+    --amber:#E8A33D;
+    --ink:#2A1E16;
+    --muted:#8A7563;
+    --line:#E7DCCB;
+    --ok:#5E8C61;
+    --ok-bg:#E7F0E4;
+    --no:#C0563F;
+    --no-bg:#F6E2DA;
+    --card:#FFFFFF;
+    --shadow:0 12px 30px rgba(62,42,32,.10);
+    --shadow-sm:0 6px 16px rgba(62,42,32,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:#211711;
+    font-family:'Plus Jakarta Sans',sans-serif;
+    color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  /* ---------- Scaling stage ---------- */
+  #scaler{transform-origin:center center}
+  .stage{
+    width:1280px;height:720px;position:relative;
+    background:var(--cream);overflow:hidden;
+    border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.5);
+  }
+  .slide{
+    position:absolute;inset:0;padding:50px 60px;
+    display:none;flex-direction:column;
+  }
+  .slide.active{display:flex}
+
+  /* ---------- Shared components ---------- */
+  .kicker{
+    display:inline-flex;align-items:center;gap:11px;
+    font-family:'Plus Jakarta Sans';font-weight:800;font-size:13px;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--terracotta-deep);
+  }
+  .kicker .dot{
+    width:30px;height:30px;border-radius:50%;background:var(--terracotta);
+    color:#fff;display:grid;place-items:center;font-size:13px;
+    box-shadow:0 4px 10px rgba(217,118,60,.35);
+  }
+  .kicker .time{
+    margin-left:6px;color:var(--espresso-soft);background:#fff;
+    border:1px solid var(--line);border-radius:30px;padding:4px 12px;
+    letter-spacing:.04em;font-size:11.5px;font-weight:700;
+  }
+  h1.title{
+    font-family:'Comfortaa',cursive;font-weight:700;color:var(--espresso);
+    font-size:40px;line-height:1.12;margin-top:14px;
+  }
+  .sub{color:var(--muted);font-size:16px;font-weight:600;margin-top:8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-sm)}
+  .en{color:var(--muted);font-size:13.5px;font-weight:600}
+  .es{color:var(--espresso);font-weight:700}
+  .btn{
+    font-family:'Plus Jakarta Sans';font-weight:700;font-size:13px;cursor:pointer;
+    border:none;border-radius:30px;padding:9px 18px;display:inline-flex;align-items:center;gap:8px;
+    background:var(--espresso);color:#fff;transition:transform .12s ease, background .15s ease;
+  }
+  .btn:hover{transform:translateY(-1px)}
+  .btn.ghost{background:#fff;color:var(--espresso);border:1.5px solid var(--line)}
+  .btn.accent{background:var(--terracotta)}
+  .pill{
+    display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);
+    border-radius:30px;padding:8px 15px;font-weight:700;font-size:13.5px;color:var(--espresso);
+  }
+  .pill i{color:var(--terracotta)}
+
+  /* ---------- Slide 1 cover ---------- */
+  .cover{background:linear-gradient(135deg,#46301F 0%,#2E1F16 60%,#241712 100%);padding:0}
+  .cover .wrap{position:absolute;inset:0;display:grid;grid-template-columns:1.25fr .9fr}
+  .cover .left{padding:64px 60px;display:flex;flex-direction:column;justify-content:center}
+  .cover .badge{
+    align-self:flex-start;background:rgba(217,118,60,.18);border:1px solid rgba(232,163,61,.45);
+    color:#F4D9B6;font-weight:800;letter-spacing:.18em;font-size:12px;text-transform:uppercase;
+    border-radius:30px;padding:8px 16px;
+  }
+  .cover h1{
+    font-family:'Comfortaa',cursive;font-weight:700;color:#FBF2E6;font-size:54px;line-height:1.08;margin-top:24px;
+  }
+  .cover .lead{color:#E9B27E;font-size:19px;font-weight:600;margin-top:14px}
+  .cover .tags{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+  .cover .tag{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#F1E3D2;
+    border-radius:30px;padding:9px 16px;font-weight:700;font-size:13.5px;display:inline-flex;gap:9px;align-items:center}
+  .cover .tag i{color:var(--amber)}
+  .cover .meta{margin-top:40px;color:#B59A82;font-size:13px;font-weight:600;letter-spacing:.03em}
+  .cover .right{position:relative;overflow:hidden}
+  .cover .blob{
+    position:absolute;width:520px;height:520px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,var(--terracotta),var(--terracotta-deep));
+    right:-110px;top:50%;transform:translateY(-50%);box-shadow:0 30px 80px rgba(0,0,0,.4);
+  }
+  .cover .mug{position:absolute;right:60px;top:50%;transform:translateY(-50%);color:#FFEFD9;font-size:190px;
+    filter:drop-shadow(0 16px 24px rgba(0,0,0,.35))}
+  .cover .steam{position:absolute;right:118px;top:140px;color:rgba(255,239,217,.55);font-size:46px}
+
+  /* ---------- Review (s2) ---------- */
+  .grid6{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:22px}
+  .pcard{padding:16px 18px;border-radius:16px}
+  .pcard .es{font-size:17px;display:flex;align-items:center;gap:9px}
+  .pcard .es i{color:var(--terracotta);font-size:14px}
+  .pcard .en{margin-top:5px}
+  .speakbar{
+    margin-top:20px;background:#FBEBDD;border:1px solid #F0D2B7;border-radius:16px;
+    padding:15px 22px;display:flex;align-items:center;gap:14px;color:var(--espresso);font-weight:600;font-size:15.5px;
+  }
+  .speakbar .ic{width:38px;height:38px;border-radius:50%;background:var(--terracotta);color:#fff;display:grid;place-items:center;flex:none}
+
+  /* ---------- Match (s3) ---------- */
+  .matchwrap{display:grid;grid-template-columns:1fr 1fr;gap:50px;margin-top:18px;flex:1;align-content:start}
+  .mcol{display:flex;flex-direction:column;gap:13px}
+  .mhdr{font-weight:800;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+  .mitem{
+    background:#fff;border:2px solid var(--line);border-radius:14px;padding:15px 18px;font-weight:700;
+    font-size:17px;color:var(--espresso);cursor:pointer;transition:all .15s ease;display:flex;align-items:center;gap:10px;
+  }
+  .mitem:hover{border-color:var(--terracotta)}
+  .mitem.sel{border-color:var(--terracotta);background:#FBEBDD}
+  .mitem.done{border-color:var(--ok);background:var(--ok-bg);color:var(--ok);cursor:default}
+  .mitem.done .num{background:var(--ok)}
+  .mitem .num{width:24px;height:24px;border-radius:50%;background:var(--terracotta);color:#fff;display:grid;place-items:center;font-size:12px;flex:none}
+  .shake{animation:shk .35s}
+  @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+  /* ---------- Topic transition (s4) ---------- */
+  .transition{align-items:center;justify-content:center;text-align:center;background:linear-gradient(135deg,#FBF7F0,#F2E7D6)}
+  .transition .big{font-family:'Comfortaa',cursive;font-weight:700;font-size:52px;color:var(--espresso);line-height:1.1;margin-top:18px;max-width:880px}
+  .transition .ring{width:96px;height:96px;border-radius:50%;background:var(--terracotta);color:#fff;display:grid;place-items:center;font-size:42px;box-shadow:0 14px 30px rgba(217,118,60,.4)}
+  .transition .lead{color:var(--espresso-soft);font-size:19px;font-weight:600;margin-top:18px;max-width:720px}
+
+  /* ---------- Vocab (s5) ---------- */
+  .vgrid{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:1fr 1fr;gap:14px;margin-top:22px;flex:1}
+  .vcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;box-shadow:var(--shadow-sm)}
+  .vcard .ic{width:50px;height:50px;border-radius:50%;background:#FBEBDD;color:var(--terracotta-deep);display:grid;place-items:center;font-size:22px;margin-bottom:9px}
+  .vcard .w{font-weight:800;font-size:15.5px;color:var(--espresso);line-height:1.15}
+  .vcard .t{color:var(--muted);font-size:12px;font-weight:600;margin-top:3px}
+  .vcard .n{position:relative;font-size:10px;font-weight:800;color:var(--terracotta);align-self:flex-start;margin-bottom:-6px}
+
+  /* ---------- Grammar (s6) ---------- */
+  .gwrap{display:grid;grid-template-columns:.82fr 1.18fr;gap:24px;margin-top:20px;flex:1}
+  .conj{background:var(--espresso);border-radius:18px;padding:20px 22px;color:#fff;display:flex;flex-direction:column;justify-content:center}
+  .conj h3{font-family:'Comfortaa';font-weight:700;font-size:19px;margin-bottom:14px;color:#FCE9D2}
+  .crow{display:flex;align-items:baseline;justify-content:space-between;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+  .crow:last-child{border-bottom:none}
+  .crow .p{color:#D8C3B0;font-size:14px;font-weight:600}
+  .crow .v{font-weight:800;font-size:19px;color:#fff}
+  .crow .v b{color:var(--amber)}
+  .crow .g{color:#B49B87;font-size:12px;font-weight:600}
+  .gright{display:flex;flex-direction:column;gap:16px}
+  .formula{background:#FBEBDD;border:1.5px solid #F0CBA8;border-radius:16px;padding:18px 22px}
+  .formula .lbl{font-weight:800;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--terracotta-deep);margin-bottom:10px}
+  .formula .eq{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-weight:800;font-size:19px;color:var(--espresso)}
+  .formula .chip{background:#fff;border:1px solid #EAD3B9;border-radius:12px;padding:8px 14px}
+  .formula .chip.t{background:var(--terracotta);color:#fff;border-color:var(--terracotta)}
+  .formula .arrow{color:var(--terracotta);font-size:18px}
+  .formula .ex{margin-top:12px;color:var(--espresso-soft);font-size:14.5px;font-weight:600}
+  .polite{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 20px;box-shadow:var(--shadow-sm)}
+  .polite .lbl{font-weight:800;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--espresso-soft);margin-bottom:12px}
+  .polite .row{display:flex;align-items:center;gap:12px;padding:7px 0}
+  .polite .tag{flex:none;width:78px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#fff;background:var(--espresso-soft);border-radius:20px;padding:5px 0;text-align:center}
+  .polite .tag.local{background:var(--terracotta)}
+  .polite .ph{font-weight:700;font-size:16px;color:var(--espresso)}
+  .polite .ph small{color:var(--muted);font-weight:600;font-size:12.5px;margin-left:6px}
+
+  /* ---------- Practice fill (s7) ---------- */
+  .fillgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 30px;margin-top:16px;flex:1;align-content:start}
+  .fitem{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600;color:var(--espresso)}
+  .fitem .qn{width:26px;height:26px;border-radius:50%;background:var(--espresso);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+  .fitem input{
+    width:118px;font-family:'Plus Jakarta Sans';font-weight:700;font-size:16px;color:var(--espresso);
+    border:none;border-bottom:2.5px solid var(--terracotta);background:#FBEBDD;border-radius:8px 8px 0 0;
+    padding:6px 10px;text-align:center;outline:none;
+  }
+  .fitem input.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+  .fitem input.no{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+  .toolbar{display:flex;gap:12px;align-items:center;margin-top:14px}
+  .scoretag{font-weight:800;color:var(--espresso-soft);font-size:14px}
+
+  /* ---------- Bar chart (s8) ---------- */
+  .chartwrap{display:grid;grid-template-columns:1.15fr .85fr;gap:30px;margin-top:18px;flex:1}
+  .chart{display:flex;align-items:flex-end;justify-content:space-around;gap:18px;padding:14px 10px 0;border-bottom:3px solid var(--line)}
+  .bar{display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;flex:1}
+  .bar .col{width:74px;border-radius:14px 14px 0 0;background:linear-gradient(180deg,var(--terracotta),var(--terracotta-deep));transition:filter .15s ease, transform .15s ease;display:flex;align-items:flex-start;justify-content:center;color:#fff;font-weight:800;font-size:18px;padding-top:8px}
+  .bar:hover .col{filter:brightness(1.07)}
+  .bar.active .col{background:linear-gradient(180deg,var(--amber),var(--terracotta));transform:scaleY(1.02);transform-origin:bottom}
+  .bar .lab{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--espresso);font-weight:700;font-size:13.5px}
+  .bar .lab i{font-size:18px;color:var(--terracotta-deep)}
+  .chartside{display:flex;flex-direction:column;justify-content:center;gap:14px}
+  .chartside .task{background:#FBEBDD;border:1px solid #F0CBA8;border-radius:14px;padding:14px 18px;color:var(--espresso);font-weight:600;font-size:15px;line-height:1.45}
+  .chartside .reveal{min-height:96px;background:#fff;border:1.5px dashed var(--line);border-radius:14px;padding:16px 18px;display:flex;align-items:center;color:var(--muted);font-weight:600;font-size:16px}
+  .chartside .reveal.show{border-style:solid;border-color:var(--ok);background:var(--ok-bg);color:var(--ok);font-weight:800}
+
+  /* ---------- Comodín (s9) ---------- */
+  .comgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:20px;flex:1}
+  .comcard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;box-shadow:var(--shadow-sm)}
+  .comcard .ic{width:46px;height:46px;border-radius:14px;background:#FBEBDD;color:var(--terracotta-deep);display:grid;place-items:center;font-size:20px;margin-bottom:12px}
+  .comcard h3{font-family:'Comfortaa';font-weight:700;font-size:18px;color:var(--espresso);margin-bottom:8px}
+  .comcard p{color:var(--espresso-soft);font-size:13.5px;font-weight:600;line-height:1.5;flex:1}
+  .comcard .hint{margin-top:12px;background:var(--ok-bg);color:var(--ok);border-radius:12px;padding:12px 14px;font-size:13.5px;font-weight:700;display:none}
+  .comcard .hint.show{display:block}
+  .comcard .btn{margin-top:12px;align-self:flex-start}
+
+  /* ---------- Roleplay (s10/s11) ---------- */
+  .rp{padding:0}
+  .rp .wrap{position:absolute;inset:0;display:grid;grid-template-columns:.82fr 1.18fr}
+  .rp .scene{position:relative;overflow:hidden;background:linear-gradient(155deg,#46301F,#2C1D14);display:flex;flex-direction:column;justify-content:center;padding:54px 44px;color:#F4E6D5}
+  .rp .scene .glow{position:absolute;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(217,118,60,.45),transparent 70%);right:-120px;bottom:-90px}
+  .rp .scene .bigic{font-size:120px;color:#FFE6C8;filter:drop-shadow(0 14px 22px rgba(0,0,0,.4));margin-bottom:22px}
+  .rp .scene .k{font-weight:800;letter-spacing:.18em;text-transform:uppercase;font-size:12px;color:var(--amber)}
+  .rp .scene h2{font-family:'Comfortaa';font-weight:700;font-size:34px;margin-top:12px;line-height:1.12}
+  .rp .scene p{color:#D2B79C;font-size:15px;font-weight:600;margin-top:14px;line-height:1.5}
+  .rp .dialog{padding:46px 50px;display:flex;flex-direction:column;justify-content:center;gap:13px}
+  .line{display:flex;gap:14px;align-items:flex-start}
+  .line .who{flex:none;width:96px;font-weight:800;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--terracotta-deep);padding-top:11px}
+  .line .bub{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-weight:600;font-size:16px;color:var(--espresso);box-shadow:var(--shadow-sm);flex:1}
+  .line.you .who{color:var(--espresso-soft)}
+  .line.you .bub{background:#FBEBDD;border-color:#F0CBA8}
+  .line .hidden-line{display:none}
+  .line .prompt{color:var(--terracotta-deep);font-weight:700;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+  .line.revealed .prompt{display:none}
+  .line.revealed .hidden-line{display:block}
+
+  /* ---------- Closing (s12) ---------- */
+  .closewrap{display:grid;grid-template-columns:1.25fr .9fr;gap:26px;margin-top:20px;flex:1}
+  .recap{display:flex;flex-direction:column;gap:12px}
+  .rrow{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;box-shadow:var(--shadow-sm)}
+  .rrow .ic{width:38px;height:38px;border-radius:50%;background:#FBEBDD;color:var(--terracotta-deep);display:grid;place-items:center;font-size:15px;flex:none}
+  .rrow .tx b{display:block;color:var(--espresso);font-size:15.5px;font-weight:800}
+  .rrow .tx span{color:var(--muted);font-size:13px;font-weight:600}
+  .sidecol{display:flex;flex-direction:column;gap:16px}
+  .task-card{background:var(--espresso);color:#fff;border-radius:18px;padding:22px;flex:1;display:flex;flex-direction:column;justify-content:center}
+  .task-card .k{font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--amber);display:flex;align-items:center;gap:9px}
+  .task-card h3{font-family:'Comfortaa';font-weight:700;font-size:21px;margin:12px 0 8px}
+  .task-card p{color:#E3CDB8;font-size:14px;font-weight:600;line-height:1.55}
+  .next-card{background:#FBEBDD;border:1px solid #F0CBA8;border-radius:18px;padding:18px 22px}
+  .next-card .k{font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:11.5px;color:var(--terracotta-deep)}
+  .next-card .t{font-family:'Comfortaa';font-weight:700;font-size:18px;color:var(--espresso);margin-top:7px}
+
+  /* ---------- Nav ---------- */
+  #nav{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;
+    background:rgba(33,23,17,.86);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.1);
+    border-radius:40px;padding:7px 10px;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  #nav button{width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.08);color:#F4E6D5;
+    cursor:pointer;font-size:14px;display:grid;place-items:center;transition:background .15s}
+  #nav button:hover{background:var(--terracotta)}
+  #nav .count{color:#F4E6D5;font-weight:800;font-size:13px;min-width:118px;text-align:center;letter-spacing:.02em}
+  #nav .count span{color:var(--amber)}
+  .hint-key{position:fixed;bottom:20px;right:22px;color:rgba(255,255,255,.5);font-size:11.5px;font-weight:600;z-index:50}
+
+  .footmark{position:absolute;bottom:22px;left:60px;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+</style>
+</head>
+<body>
+<div id="scaler">
+  <div class="stage" id="stage">
+
+    <!-- ============ SLIDE 1 · PORTADA ============ -->
+    <section class="slide active cover">
+      <div class="wrap">
+        <div class="left">
+          <span class="badge">Clase 5 · Nivel A1–A2</span>
+          <h1>¡Me pone un café,<br>por favor!</h1>
+          <div class="lead">Can I have…? — Pedir comida y bebida</div>
+          <div class="tags">
+            <span class="tag"><i class="fa-solid fa-mug-hot"></i> Verbo QUERER</span>
+            <span class="tag"><i class="fa-solid fa-utensils"></i> Comida y bebida</span>
+            <span class="tag"><i class="fa-solid fa-store"></i> Pedir en un bar o cafetería</span>
+          </div>
+          <div class="meta">Método PPP · 50 minutos · Español comunicativo</div>
+        </div>
+        <div class="right">
+          <div class="blob"></div>
+          <i class="fa-solid fa-mug-saucer steam"></i>
+          <i class="fa-solid fa-mug-hot mug"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SLIDE 2 · REPASO ACTIVO ============ -->
+    <section class="slide">
+      <div class="kicker"><span class="dot"><i class="fa-solid fa-rotate-left"></i></span> Repaso Activo <span class="time"><i class="fa-regular fa-clock"></i> 3 min</span></div>
+      <h1 class="title">¡Repasemos la Clase 4!</h1>
+      <div class="sub">Los lugares + el verbo <b>IR</b> — ¿recuerdas?</div>
+      <div class="grid6">
+        <div class="card pcard"><div class="es"><i class="fa-solid fa-cart-shopping"></i>Voy al supermercado</div><div class="en">I go to the supermarket</div></div>
+        <div class="card pcard"><div class="es"><i class="fa-solid fa-prescription-bottle-medical"></i>Voy a la farmacia</div><div class="en">I go to the pharmacy</div></div>
+        <div class="card pcard"><div class="es"><i class="fa-solid fa-landmark"></i>Vamos al museo</div><div class="en">We go to the museum</div></div>
+        <div class="card pcard"><div class="es"><i class="fa-solid fa-train-subway"></i>¿Dónde está el metro?</div><div class="en">Where is the metro?</div></div>
+        <div class="card pcard"><div class="es"><i class="fa-solid fa-mug-saucer"></i>¿Hay una cafetería cerca?</div><div class="en">Is there a café nearby?</div></div>
+        <div class="card pcard"><div class="es"><i class="fa-solid fa-building-columns"></i>Está al lado del banco</div><div class="en">It's next to the bank</div></div>
+      </div>
+      <div class="speakbar">
+        <span class="ic"><i class="fa-solid fa-comment-dots"></i></span>
+        <div><b>Habla ahora:</b> ¿Adónde vas hoy? · ¿Hay una panadería cerca de tu casa? <span style="color:var(--muted)">— Responde en español.</span></div>
+      </div>
+    </section>
+
+    <!-- ============ SLIDE 3 · REPASO INTERACTIVO (MATCH) ============ -->
+    <section class="slide">
+      <div class="kicker"><span class="dot"><i class="fa-solid fa-link"></i></span> Actividad de repaso <span class="time"><i class="fa-regular fa-clock"></i> 5 min</span></div>
+      <h1 class="title">Une las dos columnas</h1>
+      <div class="sub">Toca una frase de la izquierda y luego su final correcto.</div>
+      <div class="matchwrap">
+        <div class="mcol" id="mLeft">
+          <div class="mhdr">Inicio</div>
+          <div class="mitem" data-id="1"><span class="num">1</span>Voy al…</div>
+          <div class="mitem" data-id="2"><span class="num">2</span>¿Dónde está…</div>
+          <div class="mitem" data-id="3"><span class="num">3</span>Vamos al…</div>
+          <div class="mitem" data-id="4"><span class="num">4</span>¿Hay una cafetería…</div>
+        </div>
+        <div class="mcol" id="mRight">
+          <div class="mhdr">Final</div>
+          <div class="mitem" data-match="3">museo?</div>
+          <div class="mitem" data-match="1">supermercado?</div>
+          <div class="mitem" data-match="4">cerca?</div>
+          <div class="mitem" data-match="2">el metro?</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn ghost" onclick="resetMatch()"><i class="fa-solid fa-rotate"></i> Reiniciar</button>
+        <span class="scoretag" id="matchScore">0 / 4 parejas</span>
+      </div>
+    </section>
+
+    <!-- ============ SLIDE 4 · TRANSICIÓN AL TEMA ============ -->
+    <section class="slide transition">
+      <div class="ring"><i class="fa-solid fa-utensils"></i></div>
+      <div class="kicker" style="margin-top:24px"><span class="dot"><i class="fa-solid fa-star"></i></span> El tema de hoy</div>
+      <div class="big">Pedir comida y bebida</div>
+      <div class="lead">Hoy aprendemos el verbo <b>QUERER</b> y cómo pedir con educación en un bar, una cafetería o un restaurante. <b>«Quiero un café»</b> · <b>«Me pone un café»</b></div>
+    </section>
+
+    <!-- ============ SLIDE 5 · VOCABULARIO (10) ============ -->
+    <section class="slide">
+      <div class="kicker"><span class="dot"><i class="fa-solid fa-book-open"></i></span> Vocabulario de hoy · 10 palabras <span class="time"><i class="fa-regular fa-clock"></i> 7 min</span></div>
+      <h1 class="title">Comida y bebida</h1>
+      <div class="vgrid">
+        <div class="vcard"><div class="n">01</div><div class="ic"><i class="fa-solid fa-mug-hot"></i></div><div class="w">un café con leche</div><div class="t">coffee with milk</div></div>
+        <div class="vcard"><div class="n">02</div><div class="ic"><i class="fa-solid fa-mug-saucer"></i></div><div class="w">un té</div><div class="t">a tea</div></div>
+        <div class="vcard"><div class="n">03</div><div class="ic"><i class="fa-solid fa-glass-water"></i></div><div class="w">un agua</div><div class="t">a water</div></div>
+        <div class="vcard"><div class="n">04</div><div class="ic"><i class="fa-solid fa-lemon"></i></div><div class="w">un zumo de naranja</div><div class="t">orange juice</div></div>
+        <div class="vcard"><div class="n">05</div><div class="ic"><i class="fa-solid fa-beer-mug-empty"></i></div><div class="w">una cerveza</div><div class="t">a beer</div></div>
+        <div class="vcard"><div class="n">06</div><div class="ic"><i class="fa-solid fa-bread-slice"></i></div><div class="w">un bocadillo</div><div class="t">a sandwich</div></div>
+        <div class="vcard"><div class="n">07</div><div class="ic"><i class="fa-solid fa-egg"></i></div><div class="w">una tortilla</div><div class="t">Spanish omelette</div></div>
+        <div class="vcard"><div class="n">08</div><div class="ic"><i class="fa-solid fa-bowl-food"></i></div><div class="w">una ensalada</div><div class="t">a salad</div></div>
+        <div class="vcard"><div class="n">09</div><div class="ic"><i class="fa-solid fa-ice-cream"></i></div><div class="w">el postre</div><div class="t">dessert</div></div>
+        <div class="vcard"><div class="n">10</div><div class="ic"><i class="fa-solid fa-receipt"></i></div><div class="w">la cuenta</div><div class="t">the bill</div></div>
+      </div>
+    </section>
+
+    <!-- ============ SLIDE 6 · REGLA DE ORO / GRAMÁTICA ============ -->
+    <section class="slide">
+      <div class="kicker"><span class="dot"><i class="fa-solid fa-key"></i></span> Regla de Oro · Gramática <span class="time"><i class="fa-regular fa-clock"></i> 8 min</span></div>
+      <h1 class="title">El verbo QUERER <span style="font-family:'Plus Jakarta Sans';font-weight:600;font-size:22px;color:var(--muted)">— to want</span></h1>
+      <div class="gwrap">
+        <div class="conj">
+          <h3>Presente</h3>
+          <div class="crow"><span class="p">Yo</span><span class="v">qu<b>ie</b>ro</span></div>
+          <div class="crow"><span class="p">Tú</span><span class="v">qu<b>ie</b>res</span></div>
+          <div class="crow"><span class="p">Él / Ella</span><span class="v">qu<b>ie</b>re</span></div>
+          <div class="crow"><span class="p">Nosotros</span><span class="v">queremos</span></div>
+          <div class="crow"><span class="p">Ellos / Ellas</span><span class="v">qu<b>ie</b>ren</span></div>
+        </div>
+        <div class="gright">
+          <div class="formula">
+            <div class="lbl">La fórmula mágica</div>
+            <div class="eq">
+              <span class="chip t">QUERER</span><span class="arrow"><i class="fa-solid fa-plus"></i></span>
+              <span class="chip">la cosa</span><span class="arrow"><i class="fa-solid fa-arrow-right"></i></span>
+              <span class="chip" style="background:var(--espresso);color:#fff;border-color:var(--espresso)">Quiero un café</span>
+            </div>
+            <div class="ex"><b>Ejemplos:</b> Quiero un té. · ¿Quieres una tortilla? · Queremos dos cervezas.</div>
+          </div>
+          <div class="polite">
+            <div class="lbl">Pedir con educación</div>
+            <div class="row"><span class="tag">Normal</span><span class="ph">Quiero un café, por favor. <small>I want a coffee, please</small></span></div>
+            <div class="row"><span class="tag local">Muy local</span><span class="ph">Me pone un café, por favor. <small>Can I have a coffee (España)</small></span></div>
+            <div class="row"><span class="tag">Útil</span><span class="ph">¿Me trae la cuenta, por favor? <small>Can you bring the bill?</small></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SLIDE 7 · PRÁCTICA 1 (FILL + AUTO-CHECK) ============ -->
+    <section class="slide">
+      <div class="kicker"><span class="dot"><i class="fa-solid fa-pen-to-square"></i></span> Práctica guiada · Juego 1 <span class="time"><i class="fa-regular fa-clock"></i> 6 min</span></div>
+      <h1 class="title">Completa con QUERER</h1>
+      <div class="sub">Escribe la forma correcta y pulsa <b>Comprobar</b>.</div>
+      <div class="fillgrid">
+        <div class="fitem"><span class="qn">1</span>Yo <input data-a="quiero"> un café con leche.</div>
+        <div class="fitem"><span class="qn">2</span>¿Tú <input data-a="quieres"> un té?</div>
+        <div class="fitem"><span class="qn">3</span>Ella <input data-a="quiere"> una tortilla.</div>
+        <div class="fitem"><span class="qn">4</span>Nosotros <input data-a="queremos"> dos cervezas.</div>
+        <div class="fitem"><span class="qn">5</span>Ellos <input data-a="quieren"> una ensalada.</div>
+        <div class="fitem"><span class="qn">6</span>¿Qué <input data-a="quieres"> tomar tú?</div>
+      </div>
+      <div class="toolbar">
+        <button class="btn accent" onclick="checkFill()"><i class="fa-solid fa-circle-check"></i> Comprobar</button>
+        <button class="btn ghost" onclick="resetFill()"><i class="fa-solid fa-eraser"></i> Borrar</button>
+        <span class="scoretag" id="fillScore"></span>
+      </div>
+    </section>
+
+    <!-- ============ SLIDE 8 · PRÁCTICA 2 (GRÁFICO DE BARRAS) ============ -->
+    <section class="slide">
+      <div class="kicker"><span class="dot"><i class="fa-solid fa-chart-column"></i></span> Práctica guiada · Juego 2 <span class="time"><i class="fa-regular fa-clock"></i> 6 min</span></div>
+      <h1 class="title">¿Qué quieren tomar?</h1>
+      <div class="sub">Toca cada barra y haz una frase con <b>quieren</b>.</div>
+      <div class="chartwrap">
+        <div class="chart" id="chart">
+          <div class="bar" data-n="4" data-s="Cuatro personas quieren un café."><div class="col" style="height:200px">4</div><div class="lab"><i class="fa-solid fa-mug-hot"></i>café</div></div>
+          <div class="bar" data-n="3" data-s="Tres personas quieren un zumo de naranja."><div class="col" style="height:150px">3</div><div class="lab"><i class="fa-solid fa-lemon"></i>zumo</div></div>
+          <div class="bar" data-n="2" data-s="Dos personas quieren un agua."><div class="col" style="height:100px">2</div><div class="lab"><i class="fa-solid fa-glass-water"></i>agua</div></div>
+          <div class="bar" data-n="1" data-s="Una persona quiere un té."><div class="col" style="height:50px">1</div><div class="lab"><i class="fa-solid fa-mug-saucer"></i>té</div></div>
+        </div>
+        <div class="chartside">
+          <div class="task"><b>Tu turno:</b> di en voz alta qué quiere tomar la gente. Empieza por la bebida más popular y termina con la menos popular.</div>
+          <div class="reveal" id="barReveal"><i class="fa-solid fa-hand-pointer" style="margin-right:10px"></i> Toca una barra para escucharte y comprobar.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SLIDE 9 · COMODÍN ============ -->
+    <section class="slide">
+      <div class="kicker"><span class="dot"><i class="fa-solid fa-dice"></i></span> Actividades Comodín <span class="time"><i class="fa-regular fa-clock"></i> tiempo extra</span></div>
+      <h1 class="title">Juegos para rellenar tiempo</h1>
+      <div class="sub">Úsalos si sobra tiempo o si el alumno va muy rápido.</div>
+      <div class="comgrid">
+        <div class="comcard">
+          <div class="ic"><i class="fa-solid fa-masks-theater"></i></div>
+          <h3>Roleplay relámpago</h3>
+          <p>El alumno es el camarero y pregunta al profe: <b>«¿Qué quieres tomar?»</b>. El profe pide 3 cosas; el alumno repite el pedido.</p>
+          <div class="hint" id="h1">Ej.: «Quiero un café, una tortilla y la cuenta, por favor.»</div>
+          <button class="btn ghost" onclick="toggleHint('h1')"><i class="fa-solid fa-lightbulb"></i> Ejemplo</button>
+        </div>
+        <div class="comcard">
+          <div class="ic"><i class="fa-solid fa-magnifying-glass"></i></div>
+          <h3>Adivina la bebida</h3>
+          <p>El profe describe; el alumno adivina:<br>1) Es caliente, marrón y con leche.<br>2) Es frío, de fruta y amarillo.<br>3) Es frío, dorado y para celebrar.</p>
+          <div class="hint" id="h2">1) un café con leche · 2) un zumo de naranja · 3) una cerveza</div>
+          <button class="btn ghost" onclick="toggleHint('h2')"><i class="fa-solid fa-key"></i> Soluciones</button>
+        </div>
+        <div class="comcard">
+          <div class="ic"><i class="fa-solid fa-comments"></i></div>
+          <h3>Descripción libre</h3>
+          <p>El alumno describe su desayuno ideal en 4 frases. Tiene que usar <b>«Quiero…»</b> y al menos 3 palabras nuevas de hoy.</p>
+          <div class="hint" id="h3">Ej.: «Quiero un café con leche, un bocadillo y, de postre, un té. Nada más.»</div>
+          <button class="btn ghost" onclick="toggleHint('h3')"><i class="fa-solid fa-lightbulb"></i> Ejemplo</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SLIDE 10 · ROLEPLAY 1 ============ -->
+    <section class="slide rp">
+      <div class="wrap">
+        <div class="scene">
+          <div class="glow"></div>
+          <i class="fa-solid fa-mug-hot bigic"></i>
+          <div class="k">Producción · Roleplay 1</div>
+          <h2>En la cafetería</h2>
+          <p>Entras en una cafetería. El camarero te saluda. Pide algo de beber, algo de comer y la cuenta.</p>
+          <p style="color:var(--amber)"><i class="fa-solid fa-clock"></i> &nbsp;5 min · Toca «Tu turno» para ver el modelo.</p>
+        </div>
+        <div class="dialog">
+          <div class="line"><div class="who">Camarero</div><div class="bub">¡Hola! ¿Qué quieres tomar?</div></div>
+          <div class="line you" onclick="revealLine(this)"><div class="who">Tú</div><div class="bub"><span class="prompt"><i class="fa-solid fa-eye"></i> Tu turno…</span><span class="hidden-line">Hola. Quiero un café con leche, por favor.</span></div></div>
+          <div class="line"><div class="who">Camarero</div><div class="bub">Muy bien. ¿Quieres comer algo?</div></div>
+          <div class="line you" onclick="revealLine(this)"><div class="who">Tú</div><div class="bub"><span class="prompt"><i class="fa-solid fa-eye"></i> Tu turno…</span><span class="hidden-line">Sí, me pone una tortilla, por favor.</span></div></div>
+          <div class="line"><div class="who">Camarero</div><div class="bub">¿Algo más?</div></div>
+          <div class="line you" onclick="revealLine(this)"><div class="who">Tú</div><div class="bub"><span class="prompt"><i class="fa-solid fa-eye"></i> Tu turno…</span><span class="hidden-line">No, nada más. ¿Me trae la cuenta, por favor?</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SLIDE 11 · ROLEPLAY 2 ============ -->
+    <section class="slide rp">
+      <div class="wrap">
+        <div class="scene">
+          <div class="glow"></div>
+          <i class="fa-solid fa-bread-slice bigic"></i>
+          <div class="k">Producción · Roleplay 2</div>
+          <h2>En la panadería</h2>
+          <p>Es por la mañana. Vas a una panadería a comprar el desayuno. ¡Ahora te toca a ti pedir!</p>
+          <p style="color:var(--amber)"><i class="fa-solid fa-clock"></i> &nbsp;5 min · Toca «Tu turno» para ver el modelo.</p>
+        </div>
+        <div class="dialog">
+          <div class="line"><div class="who">Panadero</div><div class="bub">¡Buenos días! ¿Qué quieres?</div></div>
+          <div class="line you" onclick="revealLine(this)"><div class="who">Tú</div><div class="bub"><span class="prompt"><i class="fa-solid fa-eye"></i> Tu turno…</span><span class="hidden-line">Buenos días. Quiero un bocadillo, por favor.</span></div></div>
+          <div class="line"><div class="who">Panadero</div><div class="bub">Aquí tienes. ¿Algo más?</div></div>
+          <div class="line you" onclick="revealLine(this)"><div class="who">Tú</div><div class="bub"><span class="prompt"><i class="fa-solid fa-eye"></i> Tu turno…</span><span class="hidden-line">Sí, me pone un zumo de naranja para llevar.</span></div></div>
+          <div class="line"><div class="who">Panadero</div><div class="bub">¿Eso es todo?</div></div>
+          <div class="line you" onclick="revealLine(this)"><div class="who">Tú</div><div class="bub"><span class="prompt"><i class="fa-solid fa-eye"></i> Tu turno…</span><span class="hidden-line">Sí, nada más. ¡Muchas gracias!</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SLIDE 12 · CIERRE ============ -->
+    <section class="slide">
+      <div class="kicker"><span class="dot"><i class="fa-solid fa-flag-checkered"></i></span> Cierre <span class="time"><i class="fa-regular fa-clock"></i> 5 min</span></div>
+      <h1 class="title">¡Estupendo! ¿Qué hemos aprendido?</h1>
+      <div class="closewrap">
+        <div class="recap">
+          <div class="rrow"><span class="ic"><i class="fa-solid fa-book-open"></i></span><div class="tx"><b>10 palabras de comida y bebida</b><span>café, té, agua, zumo, cerveza, bocadillo, tortilla, ensalada, postre, cuenta</span></div></div>
+          <div class="rrow"><span class="ic"><i class="fa-solid fa-mug-hot"></i></span><div class="tx"><b>El verbo QUERER</b><span>quiero · quieres · quiere · queremos · quieren</span></div></div>
+          <div class="rrow"><span class="ic"><i class="fa-solid fa-hand-holding-heart"></i></span><div class="tx"><b>Pedir con educación</b><span>«Quiero…» · «Me pone…» · «¿Me trae la cuenta?»</span></div></div>
+          <div class="rrow"><span class="ic"><i class="fa-solid fa-masks-theater"></i></span><div class="tx"><b>Dos roleplays reales</b><span>en la cafetería + en la panadería</span></div></div>
+        </div>
+        <div class="sidecol">
+          <div class="task-card">
+            <div class="k"><i class="fa-solid fa-microphone"></i> Tarea para casa</div>
+            <h3>Graba un audio (1 min)</h3>
+            <p>Pide tu desayuno favorito en un café. Usa «Quiero…» y «Me pone…», y pide la cuenta. Envíamelo antes de la próxima clase.</p>
+          </div>
+          <div class="next-card">
+            <div class="k"><i class="fa-solid fa-arrow-right"></i> Próxima clase · Clase 6</div>
+            <div class="t">En el restaurante: la carta y el menú del día</div>
+          </div>
+        </div>
+      </div>
+      <div class="footmark">Nivel A1–A2 · 50 min · Método PPP · Clase 5</div>
+    </section>
+
+  </div>
+</div>
+
+<!-- ============ NAV ============ -->
+<div id="nav">
+  <button onclick="go(-1)" aria-label="Anterior"><i class="fa-solid fa-chevron-left"></i></button>
+  <div class="count"><span id="cur">1</span> / 12</div>
+  <button onclick="go(1)" aria-label="Siguiente"><i class="fa-solid fa-chevron-right"></i></button>
+</div>
+<div class="hint-key">← → para navegar</div>
+
+<script>
+  /* ---------- Scaling ---------- */
+  const scaler=document.getElementById('scaler');
+  function fit(){const s=Math.min(window.innerWidth/1280,window.innerHeight/720);scaler.style.transform='scale('+s+')';}
+  window.addEventListener('resize',fit);fit();
+
+  /* ---------- Navigation ---------- */
+  const slides=[...document.querySelectorAll('.slide')];
+  let i=0;
+  function show(n){slides[i].classList.remove('active');i=Math.max(0,Math.min(slides.length-1,n));slides[i].classList.add('active');document.getElementById('cur').textContent=i+1;}
+  function go(d){show(i+d);}
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='PageDown'){go(1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){go(-1);}
+    else if(e.key==='Home'){show(0);}
+    else if(e.key==='End'){show(slides.length-1);}
+  });
+
+  /* ---------- Match (s3) ---------- */
+  let selLeft=null,matched=0;
+  const left=document.getElementById('mLeft'),right=document.getElementById('mRight');
+  function clearSel(){document.querySelectorAll('.mitem.sel').forEach(x=>x.classList.remove('sel'));selLeft=null;}
+  left.addEventListener('click',e=>{const t=e.target.closest('.mitem');if(!t||t.classList.contains('done'))return;clearSel();t.classList.add('sel');selLeft=t;});
+  right.addEventListener('click',e=>{const t=e.target.closest('.mitem');if(!t||t.classList.contains('done'))return;
+    if(!selLeft){t.classList.add('shake');setTimeout(()=>t.classList.remove('shake'),350);return;}
+    if(t.dataset.match===selLeft.dataset.id){t.classList.add('done');selLeft.classList.add('done');matched++;document.getElementById('matchScore').textContent=matched+' / 4 parejas';clearSel();}
+    else{t.classList.add('shake');selLeft.classList.add('shake');const a=selLeft,b=t;setTimeout(()=>{a.classList.remove('shake');b.classList.remove('shake');},350);clearSel();}
+  });
+  function resetMatch(){document.querySelectorAll('.mitem').forEach(x=>x.classList.remove('done','sel','shake'));matched=0;selLeft=null;document.getElementById('matchScore').textContent='0 / 4 parejas';}
+
+  /* ---------- Fill auto-check (s7) ---------- */
+  function norm(s){return (s||'').trim().toLowerCase().replace(/[.,;¡!¿?]/g,'');}
+  function checkFill(){let ok=0;const inp=document.querySelectorAll('.fillgrid input');inp.forEach(x=>{x.classList.remove('ok','no');if(norm(x.value)===x.dataset.a){x.classList.add('ok');ok++;}else if(x.value.trim()!==''){x.classList.add('no');}});document.getElementById('fillScore').textContent='Aciertos: '+ok+' / '+inp.length;}
+  function resetFill(){document.querySelectorAll('.fillgrid input').forEach(x=>{x.value='';x.classList.remove('ok','no');});document.getElementById('fillScore').textContent='';}
+
+  /* ---------- Bar chart (s8) ---------- */
+  document.getElementById('chart').addEventListener('click',e=>{const b=e.target.closest('.bar');if(!b)return;document.querySelectorAll('#chart .bar').forEach(x=>x.classList.remove('active'));b.classList.add('active');const r=document.getElementById('barReveal');r.classList.add('show');r.textContent=b.dataset.s;});
+
+  /* ---------- Comodín hints (s9) ---------- */
+  function toggleHint(id){document.getElementById(id).classList.toggle('show');}
+
+  /* ---------- Roleplay reveal (s10/s11) ---------- */
+  function revealLine(el){el.classList.add('revealed');}
+</script>
+</body>
+</html>
